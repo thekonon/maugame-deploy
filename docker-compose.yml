@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16
+    container_name: mau_database
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mauUser
+      POSTGRES_PASSWORD: mauUser
+      POSTGRES_DB: maugame
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  maugame:
+    image: ceri0s/maugame:unstable-lobby
+    container_name: maugame
+    depends_on:
+      - db
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    networks:
+      - app-network
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/maugame
+      SPRING_DATASOURCE_USERNAME: mauUser
+      SPRING_DATASOURCE_PASSWORD: mauUser
+      SPRING_PROFILES_ACTIVE: pre-config
+
+  mauclient:
+    image: thekonon/mauclient:v1.2.1
+    container_name: mauclient
+    depends_on:
+      - maugame
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    networks:
+      - app-network
+
+volumes:
+  postgres_data:
+
+networks:
+  app-network:
+    driver: bridge
